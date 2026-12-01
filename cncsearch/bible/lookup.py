@@ -4,7 +4,7 @@ Detects references like "João 3:16", "Mt 5:3-12", "Salmo 23" in a query
 and expands them with the actual verse text so the embedding has richer
 semantic context.
 
-Uses bible-api.com with the Almeida translation (free, no key required).
+Uses bible-api.com with the Bíblia Portuguesa Mundial (free, no key required).
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ _BOOK_MAP: dict[str, str] = {
     "esd": "EZR",  "esdras": "EZR",
     "ne": "NEH",   "nee": "NEH",   "neemias": "NEH",
     "est": "EST",  "ester": "EST",
-    "jo": "JOB",   "job": "JOB",   "jo": "JOB",
+    "jb": "JOB",   "job": "JOB",
     "sl": "PSA",   "sal": "PSA",   "salmo": "PSA",  "salmos": "PSA",
     "ps": "PSA",   "psl": "PSA",
     "pr": "PRO",   "prov": "PRO",  "proverbios": "PRO",
@@ -76,8 +76,8 @@ _BOOK_MAP: dict[str, str] = {
     "mt": "MAT",   "mat": "MAT",   "mateus": "MAT",
     "mc": "MRK",   "mar": "MRK",   "marcos": "MRK",
     "lc": "LUK",   "luc": "LUK",   "lucas": "LUK",
-    # João (John) — full name wins over "jo"=Job when user writes full name
-    "joao": "JHN", "jao": "JHN",
+    # Catholic PT convention: "Jo" = João, "Jb"/"Jó" = Job
+    "jo": "JHN",   "joao": "JHN", "jao": "JHN",
     "at": "ACT",   "atos": "ACT",
     "rm": "ROM",   "rom": "ROM",   "romanos": "ROM",
     "1co": "1CO",  "1cor": "1CO",  "1corintios": "1CO",
@@ -120,9 +120,17 @@ _REF_RE = re.compile(
 
 _VERSE_LIMIT = 600  # truncate very long passages (whole chapters) to this
 
+# bible-api.com ids: GET https://bible-api.com/data ("almeida" was removed → 404).
+# bpm has modern spelling (closer to song lyrics than arc1911's 1911 orthography).
+_TRANSLATION = "bpm"
+
 
 def _resolve_book(raw: str) -> str | None:
     """Return the bible-api.com book code for a raw Portuguese string, or None."""
+    # Accent stripping would turn "Jó" (Job) into "jo" (João), so check it first.
+    if raw.strip().rstrip(".").lower() == "jó":
+        return "JOB"
+
     key = _norm(raw)
 
     # Remove trailing dot (abbreviation marker)
@@ -168,13 +176,13 @@ def expand_query(query: str) -> str:
     try:
         resp = httpx.get(
             f"https://bible-api.com/{ref}",
-            params={"translation": "almeida"},
+            params={"translation": _TRANSLATION},
             timeout=5,
         )
         resp.raise_for_status()
         data = resp.json()
         if data.get("error"):
-            logger.debug("Bible API error for %r: %s", ref, data["error"])
+            logger.warning("Bible lookup failed for %r: %s", ref, data["error"])
             return query
         verse_text = data.get("text", "").strip()
         if not verse_text:
@@ -186,5 +194,5 @@ def expand_query(query: str) -> str:
         logger.debug("Expanded %r → %d chars of verse text", stripped, len(verse_text))
         return f"{stripped}\n{verse_text}"
     except Exception as exc:
-        logger.debug("Bible lookup failed for %r: %s", ref, exc)
+        logger.warning("Bible lookup failed for %r: %s", ref, exc)
         return query
