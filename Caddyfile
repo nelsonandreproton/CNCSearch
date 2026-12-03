@@ -22,8 +22,13 @@
     }
 
     # Everything else → CNCSearch
+    # DISABLED 2026-12-03: cncsearch container disabled. Restore the
+    # reverse_proxy below to re-enable.
+    # handle {
+    #     reverse_proxy cncsearch:8080
+    # }
     handle {
-        reverse_proxy cncsearch:8080
+        respond "Not found" 404
     }
 }
 
