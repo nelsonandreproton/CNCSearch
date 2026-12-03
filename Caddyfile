@@ -31,27 +31,28 @@
 # Requer registo DNS: A canticos → IP do servidor
 # Certificado HTTPS obtido automaticamente pelo Caddy via Let's Encrypt.
 # Apenas as rotas /paroquia/* são expostas — admin inacessível neste domínio.
-canticos.paroquiacasaldecambra.pt {
-    # Service worker Monetag (antes de tudo o resto)
-    handle /sw.js {
-        reverse_proxy cncsearch:8080
-    }
-
-    # Raiz → directório de cânticos
-    handle / {
-        redir * /paroquia permanent
-    }
-
-    # Serve apenas as páginas públicas da paróquia
-    handle /paroquia* {
-        reverse_proxy cncsearch:8080
-    }
-
-    # Qualquer outra rota → redireciona para o directório (não expõe admin)
-    handle {
-        redir * /paroquia permanent
-    }
-}
+# DISABLED 2026-12-03: page no longer served (on request). Uncomment to restore.
+# canticos.paroquiacasaldecambra.pt {
+#     # Service worker Monetag (antes de tudo o resto)
+#     handle /sw.js {
+#         reverse_proxy cncsearch:8080
+#     }
+#
+#     # Raiz → directório de cânticos
+#     handle / {
+#         redir * /paroquia permanent
+#     }
+#
+#     # Serve apenas as páginas públicas da paróquia
+#     handle /paroquia* {
+#         reverse_proxy cncsearch:8080
+#     }
+#
+#     # Qualquer outra rota → redireciona para o directório (não expõe admin)
+#     handle {
+#         redir * /paroquia permanent
+#     }
+# }
 
 # ── GitLab MCP gateway for Notion ────────────────────────────────────────────
 # Notion URL: https://gitlab-mcp.<ip-with-dashes>.sslip.io/mcp?token=GITLAB_PAT
@@ -65,9 +66,10 @@ gitlab-mcp.{$CADDY_HOST} {
 # Auth: Authorization: Bearer <GARMIN_MCP_TOKEN> (enforced by the MCP container).
 # Caddy preserves the original Host header so the server's DNS-rebinding
 # allowlist (MCP_ALLOWED_HOSTS) matches.
-garmin-mcp.{$CADDY_HOST} {
-    reverse_proxy garminbot-mcp:8000
-}
+# DISABLED 2026-12-03: garminbot-mcp container disabled. Uncomment to restore.
+# garmin-mcp.{$CADDY_HOST} {
+#     reverse_proxy garminbot-mcp:8000
+# }
 
 # ── a2a — A2A protocol agent PoC (OutSystems ODC integration) ────────────────
 # Endpoint: https://a2a.<ip-with-dashes>.sslip.io
